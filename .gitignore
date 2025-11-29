@@ -61,3 +61,6 @@ sample-data/*.bin
 
 # Downloaded resources
 rag_data/
+
+# Windows AppData (npm cache)
+%AppData%/

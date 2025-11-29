@@ -1,49 +1,21 @@
 {
   "expo": {
-    "name": "Curriculum Search",
+    "name": "CurriculumSearch",
     "slug": "offline-rag-curriculum",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
-    "userInterfaceStyle": "automatic",
-    "splash": {
-      "image": "./assets/splash.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#007AFF"
-    },
-    "assetBundlePatterns": [
-      "**/*"
-    ],
-    "ios": {
-      "supportsTablet": true,
-      "bundleIdentifier": "com.yourcompany.curriculumsearch",
-      "buildNumber": "1.0.0"
-    },
+    "platforms": ["android"],
     "android": {
-      "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#007AFF"
-      },
-      "package": "com.yourcompany.curriculumsearch",
+      "package": "com.curriculumsearch.app",
       "versionCode": 1,
-      "permissions": [
-        "INTERNET",
-        "READ_EXTERNAL_STORAGE",
-        "WRITE_EXTERNAL_STORAGE"
-      ]
+      "adaptiveIcon": {
+        "backgroundColor": "#FFFFFF"
+      }
     },
-    "web": {
-      "favicon": "./assets/favicon.png"
-    },
-    "plugins": [
-      [
-        "expo-build-properties",
-        {
-          "android": {
-            "usesCleartextTraffic": true
-          }
-        }
-      ]
-    ]
+    "extra": {
+      "eas": {
+        "projectId": "dd7c0570-2f27-42f3-b6d8-0b0bfc101eb4"
+      }
+    }
   }
 }

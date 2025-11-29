@@ -4,7 +4,6 @@
  */
 
 import * as FileSystem from 'expo-file-system';
-import { Asset } from 'expo-asset';
 import StorageService from './StorageService';
 
 class OfflineDataService {
