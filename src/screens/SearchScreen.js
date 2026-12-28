@@ -18,6 +18,7 @@ import SimpleSearchService from '../services/SimpleSearchService';
 export default function SearchScreen({ navigation }) {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState([]);
+  const [searched, setSearched] = useState(false);
   const [loading, setLoading] = useState(false);
   const [initializing, setInitializing] = useState(true);
   const [grade, setGrade] = useState('');
@@ -30,6 +31,7 @@ export default function SearchScreen({ navigation }) {
   const initializeSearch = async () => {
     try {
       const selection = await StorageService.getSelection();
+      if (!selection.grade || !selection.board) throw new Error('Missing selection');
       setGrade(selection.grade);
       setBoard(selection.board);
 
@@ -39,12 +41,18 @@ export default function SearchScreen({ navigation }) {
       setInitializing(false);
     } catch (error) {
       console.error('Initialization error:', error);
-      Alert.alert('Error', 'Failed to initialize search. Please restart the app.');
+      Alert.alert('Unable to load sample', 'Select a curriculum again to reload the demo.');
+      try { await StorageService.invalidateDownload(); } catch (storageError) {
+        console.error('Could not reset saved selection', storageError);
+      }
+      navigation.replace('Selection');
     }
   };
 
   const handleSearch = async () => {
-    if (!query.trim()) return;
+    if (!query.trim() || loading) return;
+    setResults([]);
+    setSearched(true);
 
     setLoading(true);
     try {
@@ -67,6 +75,7 @@ export default function SearchScreen({ navigation }) {
         {
           text: 'Continue',
           onPress: async () => {
+            SimpleSearchService.reset();
             await StorageService.clearAll();
             navigation.replace('Selection');
           },
@@ -107,7 +116,8 @@ export default function SearchScreen({ navigation }) {
       <View style={styles.searchContainer}>
         <TextInput
           style={styles.searchInput}
-          placeholder="Ask a question... (e.g., What causes eclipses?)"
+          maxLength={500}
+          placeholder="Search sample content (e.g., photosynthesis)"
           value={query}
           onChangeText={setQuery}
           onSubmitEditing={handleSearch}
@@ -128,7 +138,7 @@ export default function SearchScreen({ navigation }) {
 
       <View style={styles.offlineBadge}>
         <View style={styles.statusDot} />
-        <Text style={styles.offlineText}>Offline Mode</Text>
+        <Text style={styles.offlineText}>Offline sample · keyword search</Text>
       </View>
 
       <ScrollView style={styles.resultsContainer}>
@@ -136,13 +146,13 @@ export default function SearchScreen({ navigation }) {
           <View style={styles.welcomeContainer}>
             <Text style={styles.welcomeTitle}>Welcome! 👋</Text>
             <Text style={styles.welcomeText}>
-              Your curriculum content is ready for offline search.
+              {searched ? 'No matching sample paragraphs. Try a different keyword.' : 'Explore sample educational paragraphs. Content is not verified for the selected board or grade.'}
             </Text>
             <Text style={styles.welcomeText}>Try asking questions like:</Text>
             <View style={styles.exampleList}>
               <Text style={styles.exampleItem}>• "What is photosynthesis?"</Text>
               <Text style={styles.exampleItem}>• "Explain Pythagoras theorem"</Text>
-              <Text style={styles.exampleItem}>• "What are the causes of World War 2?"</Text>
+              <Text style={styles.exampleItem}>• "What is gravity?"</Text>
             </View>
           </View>
         ) : (
@@ -161,7 +171,7 @@ function ResultCard({ result }) {
     <View style={styles.resultCard}>
       <View style={styles.resultHeader}>
         <Text style={styles.resultScore}>
-          {Math.round(result.score * 100)}% match
+          {Math.round(result.score * 100)}% query-term coverage
         </Text>
         {result.page && (
           <Text style={styles.resultPage}>Page {result.page}</Text>
