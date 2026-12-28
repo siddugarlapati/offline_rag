@@ -15,6 +15,7 @@ class StorageService {
   async saveSelection(grade, board) {
     try {
       await AsyncStorage.multiSet([
+        [STORAGE_KEYS.DOWNLOAD_COMPLETE, 'false'],
         [STORAGE_KEYS.GRADE, grade],
         [STORAGE_KEYS.BOARD, board],
       ]);
@@ -51,6 +52,10 @@ class StorageService {
     }
   }
 
+  async invalidateDownload() {
+    await AsyncStorage.setItem(STORAGE_KEYS.DOWNLOAD_COMPLETE, 'false');
+  }
+
   // Mark download as complete
   async markDownloadComplete() {
     try {
@@ -64,8 +69,8 @@ class StorageService {
   async saveFilePaths(modelPath, indexPath, dataPath) {
     try {
       await AsyncStorage.multiSet([
-        [STORAGE_KEYS.MODEL_PATH, modelPath],
-        [STORAGE_KEYS.INDEX_PATH, indexPath],
+        [STORAGE_KEYS.MODEL_PATH, modelPath ?? ''],
+        [STORAGE_KEYS.INDEX_PATH, indexPath ?? ''],
         [STORAGE_KEYS.DATA_PATH, dataPath],
       ]);
     } catch (error) {
