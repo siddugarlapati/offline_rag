@@ -24,7 +24,7 @@ export default function SelectionScreen({ navigation }) {
       const selection = await StorageService.getSelection();
       const isDownloaded = await StorageService.isDownloaded();
       
-      if (selection.grade && selection.board && isDownloaded) {
+      if (selection.grade && selection.board && isDownloaded && (await StorageService.getFilePaths()).dataPath) {
         // Already set up, go to search
         navigation.replace('Search');
       }
@@ -62,7 +62,7 @@ export default function SelectionScreen({ navigation }) {
     <SafeAreaView style={styles.container}>
       <View style={styles.content}>
         <Text style={styles.title}>📚 Curriculum Search</Text>
-        <Text style={styles.subtitle}>Select your grade and board to get started</Text>
+        <Text style={styles.subtitle}>Select a demo label. All selections use the same unverified sample content.</Text>
 
         <View style={styles.formGroup}>
           <Text style={styles.label}>Grade</Text>
