@@ -26,15 +26,6 @@ export default function DownloadScreen({ route, navigation }) {
       setError(null);
       setRetrying(false);
       
-      // Simulate loading progress for better UX
-      setModelProgress(30);
-      await new Promise(resolve => setTimeout(resolve, 300));
-      
-      setIndexProgress(50);
-      await new Promise(resolve => setTimeout(resolve, 300));
-      
-      setDataProgress(70);
-      
       // Load offline data (no actual download)
       await OfflineDataService.loadOfflineData(grade, board);
       
@@ -44,9 +35,7 @@ export default function DownloadScreen({ route, navigation }) {
       setDataProgress(100);
 
       // Navigate to search screen after successful load
-      setTimeout(() => {
-        navigation.replace('Search');
-      }, 500);
+      navigation.replace('Search');
     } catch (err) {
       console.error('Load error:', err);
       setError(err.message || 'Failed to load data. Please try again.');
@@ -63,7 +52,7 @@ export default function DownloadScreen({ route, navigation }) {
 
   const handleCancel = () => {
     Alert.alert(
-      'Cancel Download',
+      'Cancel loading',
       'Are you sure you want to cancel?',
       [
         { text: 'No', style: 'cancel' },
@@ -86,22 +75,22 @@ export default function DownloadScreen({ route, navigation }) {
       <View style={styles.content}>
         <Text style={styles.title}>📚 Loading Resources</Text>
         <Text style={styles.subtitle}>
-          Preparing offline content for Grade {grade} - {board.toUpperCase()}
+          Preparing bundled sample content for Grade {grade} - {board.toUpperCase()}
         </Text>
 
         <View style={styles.progressContainer}>
           <ProgressItem
-            label="Search Engine"
+            label="Local search service"
             progress={modelProgress}
             status={getStatus(modelProgress)}
           />
           <ProgressItem
-            label="Content Index"
+            label="Sample selection"
             progress={indexProgress}
             status={getStatus(indexProgress)}
           />
           <ProgressItem
-            label="Curriculum Data"
+            label="Sample data"
             progress={dataProgress}
             status={getStatus(dataProgress)}
           />
