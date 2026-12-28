@@ -1,154 +1,57 @@
 /**
- * Simple Search Service (No ONNX)
- * Uses basic keyword matching and simple embeddings
- * Works completely offline without ML models
+ * Offline lexical retrieval over bundled sample paragraphs. This is not model
+ * inference or semantic similarity. Do not present scores as probabilities.
  */
-
 import * as FileSystem from 'expo-file-system';
 
 class SimpleSearchService {
   constructor() {
-    this.data = null;
-    this.initialized = false;
+    this.reset();
   }
 
-  // Initialize with local data only
   async initialize(dataPath) {
-    try {
-      if (this.initialized) {
-        console.log('Search service already initialized');
-        return true;
-      }
-
-      console.log('Initializing simple search service...');
-
-      // Load data
-      const dataContent = await FileSystem.readAsStringAsync(dataPath);
-      this.data = JSON.parse(dataContent);
-      
-      if (!this.data.paragraphs || !Array.isArray(this.data.paragraphs)) {
-        throw new Error('Invalid data format');
-      }
-
-      console.log(`Loaded ${this.data.paragraphs.length} paragraphs`);
-      this.initialized = true;
-      return true;
-    } catch (error) {
-      console.error('Error initializing search service:', error);
-      throw error;
+    // Always reload: changing the selection must not reuse a previous corpus.
+    this.reset();
+    if (typeof dataPath !== 'string' || !dataPath) {
+      throw new Error('No local sample data found');
     }
+    const data = JSON.parse(await FileSystem.readAsStringAsync(dataPath));
+    if (!data || !Array.isArray(data.paragraphs) ||
+        !data.paragraphs.length ||
+        data.paragraphs.some(item => !item || typeof item.text !== 'string' || !item.text.trim())) {
+      throw new Error('Invalid sample data format');
+    }
+    this.data = data;
+    this.initialized = true;
+    return true;
   }
 
-  // Simple tokenization
   tokenize(text) {
-    return text
-      .toLowerCase()
-      .replace(/[^\w\s]/g, ' ')
-      .split(/\s+/)
-      .filter(t => t.length > 2); // Remove very short words
+    return text.toLowerCase().normalize('NFKC')
+      .match(/[\p{L}\p{N}\p{M}]+/gu)?.filter(token =>
+        !['what', 'which', 'how', 'why', 'when', 'where', 'who', 'the', 'a', 'an', 'is', 'are', 'of', 'to', 'in', 'and', 'explain'].includes(token)) || [];
   }
 
-  // Generate simple embedding from text
-  generateSimpleEmbedding(text) {
-    const embedding = new Array(384).fill(0);
-    const tokens = this.tokenize(text);
-    
-    tokens.forEach((token, idx) => {
-      for (let i = 0; i < token.length; i++) {
-        const charCode = token.charCodeAt(i);
-        const position = (charCode * (idx + 1) + i) % 384;
-        embedding[position] += Math.sin(charCode + idx) * 0.1;
-      }
-    });
-
-    // Normalize
-    const norm = Math.sqrt(embedding.reduce((sum, val) => sum + val * val, 0));
-    return embedding.map(val => norm > 0 ? val / norm : 0);
-  }
-
-  // Calculate cosine similarity
-  cosineSimilarity(vecA, vecB) {
-    if (vecA.length !== vecB.length) return 0;
-    
-    let dotProduct = 0;
-    let normA = 0;
-    let normB = 0;
-    
-    for (let i = 0; i < vecA.length; i++) {
-      dotProduct += vecA[i] * vecB[i];
-      normA += vecA[i] * vecA[i];
-      normB += vecB[i] * vecB[i];
-    }
-    
-    const denominator = Math.sqrt(normA) * Math.sqrt(normB);
-    return denominator > 0 ? dotProduct / denominator : 0;
-  }
-
-  // Keyword matching score
-  keywordScore(query, text) {
-    const queryTokens = this.tokenize(query);
-    const textTokens = this.tokenize(text);
-    
-    let matches = 0;
-    queryTokens.forEach(qToken => {
-      if (textTokens.some(tToken => tToken.includes(qToken) || qToken.includes(tToken))) {
-        matches++;
-      }
-    });
-    
-    return queryTokens.length > 0 ? matches / queryTokens.length : 0;
-  }
-
-  // Search for relevant content
   async search(query, topK = 5) {
-    try {
-      if (!this.initialized) {
-        throw new Error('Search service not initialized');
-      }
-
-      if (!query || query.trim().length === 0) {
-        throw new Error('Query cannot be empty');
-      }
-
-      console.log(`Searching for: "${query}"`);
-
-      // Generate embedding for query
-      const queryEmbedding = this.generateSimpleEmbedding(query);
-
-      // Calculate similarity with all paragraphs
-      const results = this.data.paragraphs.map((item, idx) => {
-        // Combine embedding similarity and keyword matching
-        const embeddingSimilarity = this.cosineSimilarity(queryEmbedding, item.embedding);
-        const keywordSimilarity = this.keywordScore(query, item.text);
-        
-        // Weighted combination (70% embedding, 30% keywords)
-        const score = embeddingSimilarity * 0.7 + keywordSimilarity * 0.3;
-        
-        return {
-          text: item.text,
-          score: score,
-          page: item.page,
-          source: item.source,
-          chapter: item.chapter,
-          subject: item.subject,
-          index: idx,
-        };
-      });
-
-      // Sort by score and return top K
-      results.sort((a, b) => b.score - a.score);
-      
-      const topResults = results.slice(0, topK);
-      console.log(`Found ${topResults.length} results, top score: ${topResults[0]?.score.toFixed(3)}`);
-      
-      return topResults;
-    } catch (error) {
-      console.error('Search error:', error);
-      throw error;
+    if (!this.initialized) throw new Error('Search service not initialized');
+    if (typeof query !== 'string' || !query.trim() || query.length > 500) {
+      throw new Error('Enter a query of 1–500 characters');
     }
+    if (!Number.isInteger(topK) || topK < 1 || topK > 10) {
+      throw new Error('Invalid result limit');
+    }
+    const queryTokens = [...new Set(this.tokenize(query))];
+    if (!queryTokens.length) return [];
+    const results = this.data.paragraphs.flatMap((item, index) => {
+      const words = new Set(this.tokenize(item.text));
+      const matches = queryTokens.filter(token => words.has(token)).length;
+      if (!matches) return [];
+      return [{text: item.text, score: matches / queryTokens.length,
+        subject: item.subject, chapter: item.chapter, index}];
+    });
+    return results.sort((a,b) => b.score - a.score || a.index - b.index).slice(0,topK);
   }
 
-  // Reset service
   reset() {
     this.data = null;
     this.initialized = false;
